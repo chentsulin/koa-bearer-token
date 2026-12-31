@@ -1,3 +1,7 @@
+# 2.0.3 / 2026.12.31
+
+- [security] ignore cookies without a signature when `cookie.signed` is `true`. Before this version they were accepted as the token, so anyone could forge one
+
 # 2.0.2 / 2021.08.30
 
 - [fix] Move dev deps to devDependencies
