@@ -105,6 +105,14 @@ export function bearerToken<
       return;
     }
 
+    // A repeated query parameter is an array, and a JSON body can hold any type.
+    if (token !== undefined && typeof token !== 'string') {
+      ctx.throw(400, 'token_invalid', {
+        message: `token MUST be a string`,
+      });
+      return;
+    }
+
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore if `reqKey` isn't `token`, the users must do module augmentation on their own
     ctx.request[reqKey] = token;

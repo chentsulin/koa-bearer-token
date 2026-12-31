@@ -198,3 +198,30 @@ it('aborts with 400 if token is provided in more than one location', async () =>
 
   expect(res.status).toBe(400);
 });
+
+it('aborts with 400 if token is repeated in query string', async () => {
+  const app = setup();
+
+  const res = await request(app.callback()).get(
+    '/?access_token=first&access_token=second',
+  );
+
+  expect(res.status).toBe(400);
+  expect(res.text).toBe('token MUST be a string');
+});
+
+it.each([
+  ['a number', 123],
+  ['a boolean', true],
+  ['an array', [token]],
+  ['an object', { token }],
+])('aborts with 400 if token in post body is %s', async (_, value) => {
+  const app = setup();
+
+  const res = await request(app.callback())
+    .post('/')
+    .send({ access_token: value });
+
+  expect(res.status).toBe(400);
+  expect(res.text).toBe('token MUST be a string');
+});

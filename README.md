@@ -14,6 +14,8 @@ Inspired by [express-bearer-token](https://www.npmjs.com/package/express-bearer-
 $ npm install koa-bearer-token
 ```
 
+Version 3 requires Node.js 22.12 or later.
+
 ## What?
 
 Per [RFC6750](https://datatracker.ietf.org/doc/html/rfc6750) this module will attempt to extract a bearer token from a request from these locations:
@@ -23,7 +25,7 @@ Per [RFC6750](https://datatracker.ietf.org/doc/html/rfc6750) this module will at
 - The value from the header `Authorization: Bearer <token>`.
 - (Optional) Get a token from cookies header with key `access_token`.
 
-If a token is found, it will be stored on `ctx.request.token`. If one has been provided in more than one location, this will abort the request immediately by sending code 400 (per [RFC6750]).
+If a token is found, it will be stored on `ctx.request.token`. If one has been provided in more than one location, this will abort the request immediately by sending code 400 (per [RFC6750]). It also sends code 400 if the token is not a string, for example when `access_token` is repeated in the query string.
 
 ```js
 const Koa = require('koa');
@@ -97,6 +99,7 @@ app.use(
 | :---------: | :----------------------: |
 |    `<2`     |         `0.x.x`          |
 |     `2`     |        `>=1.x.x`         |
+|     `3`     |        `>=3.x.x`         |
 
 ## License
 

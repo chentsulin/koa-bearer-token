@@ -1,3 +1,10 @@
+# 3.0.0 / 2026.12.31
+
+- [breaking] require node `>= 22.12`
+- [breaking] respond with 400 when the token is not a string, such as a repeated `access_token` in the query string, or a number or an object in a JSON body. Before this version `ctx.request.token` was set to that value
+- [breaking] keep the double quotes around a cookie value: `access_token="abc"` now gives `"abc"` with the quotes, not `abc`. A signed cookie inside quotes is ignored
+- [deps] upgrade `cookie` to v2
+
 # 2.0.3 / 2026.12.31
 
 - [security] ignore cookies without a signature when `cookie.signed` is `true`. Before this version they were accepted as the token, so anyone could forge one
