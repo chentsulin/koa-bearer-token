@@ -30,6 +30,11 @@ export type Options = {
 const getCookie = (serializedCookies: string, key: string) =>
   cookieModule.parse(serializedCookies)[key] ?? false;
 
+// `cookieParser.signedCookie` returns a value without the `s:` prefix unchanged,
+// so an unsigned cookie has to be rejected before calling it.
+const getSignedValue = (value: string, secret: string | string[]) =>
+  value.startsWith('s:') && cookieParser.signedCookie(value, secret);
+
 export function bearerToken<
   StateT = Koa.DefaultState,
   ContextT = Koa.DefaultContext,
@@ -77,7 +82,7 @@ export function bearerToken<
         const plainCookie = getCookie(header.cookie, cookieKey); // seeks the key
         if (plainCookie) {
           const cookieToken = cookie.signed
-            ? cookieParser.signedCookie(plainCookie, cookie.secret)
+            ? getSignedValue(plainCookie, cookie.secret)
             : plainCookie;
 
           if (cookieToken) {

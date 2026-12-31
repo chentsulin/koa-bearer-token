@@ -126,6 +126,34 @@ it('finds a bearer token in header SIGNED cookies[<anykey>] and sets it to req.t
   expect(requestToken).toBe(token);
 });
 
+it('ignores a cookie without a signature when signed is true', async () => {
+  const app = setup({ cookie: { key: 'test', signed: true, secret } });
+
+  let requestToken;
+  app.use((ctx) => {
+    requestToken = ctx.request.token;
+  });
+
+  await request(app.callback()).get('/').set('Cookie', `test=${token};`);
+
+  expect(requestToken).toBeUndefined();
+});
+
+it('ignores a cookie signed with another secret when signed is true', async () => {
+  const app = setup({ cookie: { key: 'test', signed: true, secret } });
+
+  let requestToken;
+  app.use((ctx) => {
+    requestToken = ctx.request.token;
+  });
+
+  const signedCookie = encodeURI(`s:${cookie.sign(token, 'OTHER_SECRET')}`);
+
+  await request(app.callback()).get('/').set('Cookie', `test=${signedCookie};`);
+
+  expect(requestToken).toBeUndefined();
+});
+
 it('finds a bearer token in header NON SIGNED cookies[<anykey>] and sets it to request.token', async () => {
   const app = setup({ cookie: { key: 'test' } });
 
