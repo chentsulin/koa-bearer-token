@@ -1,5 +1,5 @@
 import type Koa from 'koa';
-import cookieModule from 'cookie';
+import { parseCookie } from 'cookie';
 import cookieParser from 'cookie-parser';
 
 declare module 'koa' {
@@ -27,8 +27,11 @@ export type Options = {
   cookie?: CookieOptions | false;
 };
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
 const getCookie = (serializedCookies: string, key: string) =>
-  cookieModule.parse(serializedCookies)[key] ?? false;
+  parseCookie(serializedCookies)[key] ?? false;
 
 // `cookieParser.signedCookie` returns a value without the `s:` prefix unchanged,
 // so an unsigned cookie has to be rejected before calling it.
@@ -63,7 +66,7 @@ export function bearerToken<
       count += 1;
     }
 
-    if (body && body[bodyKey]) {
+    if (isRecord(body) && body[bodyKey]) {
       token = body[bodyKey];
       count += 1;
     }
@@ -106,7 +109,6 @@ export function bearerToken<
     // @ts-ignore if `reqKey` isn't `token`, the users must do module augmentation on their own
     ctx.request[reqKey] = token;
 
-    // eslint-disable-next-line consistent-return
     return next();
   };
 }
