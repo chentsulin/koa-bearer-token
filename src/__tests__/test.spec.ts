@@ -84,7 +84,7 @@ it('finds a bearer token in post body under an arbitrary key and sets it to requ
   expect(requestToken).toBe(token);
 });
 
-it('finds a bearer token in query string under "access_token" and sets it to request.token', async () => {
+it('finds a bearer token in query string under an arbitrary key and sets it to request.token', async () => {
   const app = setup({ queryKey: 'test' });
 
   let requestToken;

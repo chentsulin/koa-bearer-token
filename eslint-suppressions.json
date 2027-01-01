@@ -1,9 +1,4 @@
 {
-  "src/__tests__/test.spec.ts": {
-    "jest/no-identical-title": {
-      "count": 1
-    }
-  },
   "src/index.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
