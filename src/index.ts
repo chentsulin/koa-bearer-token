@@ -33,6 +33,13 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const getCookie = (serializedCookies: string, key: string) =>
   parseCookie(serializedCookies)[key] ?? false;
 
+type Empty = '' | 0 | false | null | undefined;
+
+const emptyValues: readonly unknown[] = ['', 0, false, null, undefined];
+
+// An empty value counts as no token at all, and not as an invalid one.
+const isEmpty = (value: unknown): value is Empty => emptyValues.includes(value);
+
 // `cookieParser.signedCookie` returns a value without the `s:` prefix unchanged,
 // so an unsigned cookie has to be rejected before calling it.
 const getSignedValue = (value: string, secret: string | string[]) =>
@@ -46,10 +53,11 @@ export function bearerToken<
   const bodyKey = opts.bodyKey ?? 'access_token';
   const headerKey = opts.headerKey ?? 'Bearer';
   const reqKey = opts.reqKey ?? 'token';
-  const cookie = opts.cookie ?? false;
-  const cookieKey = cookie && cookie.key ? cookie.key : 'access_token';
+  const { cookie } = opts;
+  const cookieKey =
+    isEmpty(cookie) || isEmpty(cookie.key) ? 'access_token' : cookie.key;
 
-  if (cookie && cookie.signed && !cookie.secret) {
+  if (!isEmpty(cookie) && !isEmpty(cookie.signed) && isEmpty(cookie.secret)) {
     throw new Error(
       '[koa-bearer-token]: You must provide a secret token to cookie attribute, or disable signed property',
     );
@@ -61,12 +69,12 @@ export function bearerToken<
     let count = 0;
     let token;
 
-    if (query[queryKey]) {
+    if (!isEmpty(query[queryKey])) {
       token = query[queryKey];
       count += 1;
     }
 
-    if (isRecord(body) && body[bodyKey]) {
+    if (isRecord(body) && !isEmpty(body[bodyKey])) {
       token = body[bodyKey];
       count += 1;
     }
@@ -80,14 +88,14 @@ export function bearerToken<
     }
 
     // cookie
-    if (cookie && header.cookie) {
+    if (!isEmpty(cookie) && header.cookie) {
       const plainCookie = getCookie(header.cookie, cookieKey); // seeks the key
-      if (plainCookie) {
-        const cookieToken = cookie.signed
-          ? getSignedValue(plainCookie, cookie.secret)
-          : plainCookie;
+      if (!isEmpty(plainCookie)) {
+        const cookieToken = isEmpty(cookie.signed)
+          ? plainCookie
+          : getSignedValue(plainCookie, cookie.secret ?? []);
 
-        if (cookieToken) {
+        if (!isEmpty(cookieToken)) {
           token = cookieToken;
           count += 1;
         }
