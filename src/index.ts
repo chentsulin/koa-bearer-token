@@ -30,13 +30,43 @@ export type Options = {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
-const getCookie = (serializedCookies: string, key: string) =>
-  parseCookie(serializedCookies)[key] ?? false;
+type Empty = '' | 0 | 0n | false | null | undefined;
+
+const emptyValues: readonly unknown[] = [
+  '',
+  0,
+  0n,
+  NaN,
+  false,
+  null,
+  undefined,
+];
+
+// An empty value counts as no token at all, and not as an invalid one.
+const isEmpty = (value: unknown): value is Empty => emptyValues.includes(value);
 
 // `cookieParser.signedCookie` returns a value without the `s:` prefix unchanged,
 // so an unsigned cookie has to be rejected before calling it.
 const getSignedValue = (value: string, secret: string | string[]) =>
   value.startsWith('s:') && cookieParser.signedCookie(value, secret);
+
+const getCookieToken = (
+  serializedCookies: string | undefined,
+  { key, secret = [], signed }: CookieOptions,
+) => {
+  const cookies = parseCookie(serializedCookies ?? '');
+  const value = cookies[isEmpty(key) ? 'access_token' : key];
+
+  return isEmpty(value) || isEmpty(signed)
+    ? value
+    : getSignedValue(value, secret);
+};
+
+// An empty token after the scheme still counts as one.
+const getHeaderTokens = (authorization: string | undefined, scheme: string) => {
+  const parts = authorization?.split(' ') ?? [];
+  return parts.length === 2 && parts[0] === scheme ? parts.slice(1) : [];
+};
 
 export function bearerToken<
   StateT = Koa.DefaultState,
@@ -46,59 +76,29 @@ export function bearerToken<
   const bodyKey = opts.bodyKey ?? 'access_token';
   const headerKey = opts.headerKey ?? 'Bearer';
   const reqKey = opts.reqKey ?? 'token';
-  const cookie = opts.cookie ?? false;
-  const cookieKey = cookie && cookie.key ? cookie.key : 'access_token';
+  const { cookie } = opts;
 
-  if (cookie && cookie.signed && !cookie.secret) {
+  if (!isEmpty(cookie) && !isEmpty(cookie.signed) && isEmpty(cookie.secret)) {
     throw new Error(
       '[koa-bearer-token]: You must provide a secret token to cookie attribute, or disable signed property',
     );
   }
 
+  const getTokens = ({ body, header, query }: Koa.Request): unknown[] => [
+    ...[
+      query[queryKey],
+      isRecord(body) ? body[bodyKey] : undefined,
+      isEmpty(cookie) ? undefined : getCookieToken(header.cookie, cookie),
+    ].filter((token) => !isEmpty(token)),
+    ...getHeaderTokens(header.authorization, headerKey),
+  ];
+
   return (ctx, next) => {
-    const { body, header, query } = ctx.request;
-
-    let count = 0;
-    let token;
-
-    if (query && query[queryKey]) {
-      token = query[queryKey];
-      count += 1;
-    }
-
-    if (isRecord(body) && body[bodyKey]) {
-      token = body[bodyKey];
-      count += 1;
-    }
-
-    if (header) {
-      if (header.authorization) {
-        const parts = header.authorization.split(' ');
-        if (parts.length === 2 && parts[0] === headerKey) {
-          [, token] = parts;
-          count += 1;
-        }
-      }
-
-      // cookie
-      if (cookie && header.cookie) {
-        const plainCookie = getCookie(header.cookie, cookieKey); // seeks the key
-        if (plainCookie) {
-          const cookieToken = cookie.signed
-            ? getSignedValue(plainCookie, cookie.secret)
-            : plainCookie;
-
-          if (cookieToken) {
-            token = cookieToken;
-            count += 1;
-          }
-        }
-      }
-    }
+    const [token, ...others] = getTokens(ctx.request);
 
     // RFC6750 states the access_token MUST NOT be provided
     // in more than one place in a single request.
-    if (count > 1) {
+    if (others.length > 0) {
       ctx.throw(400, 'token_invalid', {
         message: `token MUST NOT be provided in more than one place`,
       });

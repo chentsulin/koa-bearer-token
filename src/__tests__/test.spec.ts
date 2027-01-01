@@ -3,7 +3,7 @@ import bodyParser from 'koa-bodyparser';
 import request from 'supertest';
 import cookie from 'cookie-signature';
 
-import { bearerToken, Options } from '..';
+import { bearerToken, type Options } from '..';
 
 const token = '1234567890abcdefghijk';
 const secret = 'SUPER_SECRET';
@@ -84,7 +84,7 @@ it('finds a bearer token in post body under an arbitrary key and sets it to requ
   expect(requestToken).toBe(token);
 });
 
-it('finds a bearer token in query string under "access_token" and sets it to request.token', async () => {
+it('finds a bearer token in query string under an arbitrary key and sets it to request.token', async () => {
   const app = setup({ queryKey: 'test' });
 
   let requestToken;
@@ -224,4 +224,143 @@ it.each([
 
   expect(res.status).toBe(400);
   expect(res.text).toBe('token MUST be a string');
+});
+
+it.each([
+  ['an empty string', ''],
+  ['zero', 0],
+  ['false', false],
+  ['null', null],
+])('ignores a token in post body that is %s', async (_, value) => {
+  const app = setup();
+
+  let requestToken;
+  app.use((ctx) => {
+    requestToken = ctx.request.token;
+  });
+
+  await request(app.callback())
+    .post('/')
+    .query({ access_token: token })
+    .send({ access_token: value });
+
+  expect(requestToken).toBe(token);
+});
+
+it.each([
+  ['query string', '/?access_token=', {}],
+  ['cookie', '/', { Cookie: 'access_token=' }],
+])('ignores an empty token in %s', async (_, url, headers) => {
+  const app = setup({ cookie: {} });
+
+  let requestToken;
+  app.use((ctx) => {
+    requestToken = ctx.request.token;
+  });
+
+  await request(app.callback())
+    .get(url)
+    .set({ ...headers, Authorization: `Bearer ${token}` });
+
+  expect(requestToken).toBe(token);
+});
+
+it.each(['Bearer', `Basic ${token}`, `Bearer ${token} more`])(
+  'ignores the authorization header "%s"',
+  async (authorization) => {
+    const app = setup();
+
+    let requestToken;
+    app.use((ctx) => {
+      requestToken = ctx.request.token;
+    });
+
+    await request(app.callback()).get('/').set('Authorization', authorization);
+
+    expect(requestToken).toBeUndefined();
+  },
+);
+
+it.each([
+  ['no key', {}],
+  ['an empty key', { key: '' }],
+])('reads the cookie "access_token" with %s', async (_, options) => {
+  const app = setup({ cookie: options });
+
+  let requestToken;
+  app.use((ctx) => {
+    requestToken = ctx.request.token;
+  });
+
+  await request(app.callback()).get('/').set('Cookie', `access_token=${token}`);
+
+  expect(requestToken).toBe(token);
+});
+
+it('does not read cookies by default', async () => {
+  const app = setup();
+
+  let requestToken;
+  app.use((ctx) => {
+    requestToken = ctx.request.token;
+  });
+
+  await request(app.callback()).get('/').set('Cookie', `access_token=${token}`);
+
+  expect(requestToken).toBeUndefined();
+});
+
+it('aborts with 400 if token is provided in both a cookie and a header', async () => {
+  const app = setup({ cookie: {} });
+
+  const res = await request(app.callback())
+    .get('/')
+    .set('Cookie', `access_token=${token}`)
+    .set('Authorization', `Bearer ${token}`);
+
+  expect(res.status).toBe(400);
+  expect(res.text).toBe('token MUST NOT be provided in more than one place');
+});
+
+it('throws when signed is true and the secret is empty', () => {
+  expect(() => bearerToken({ cookie: { signed: true, secret: '' } })).toThrow(
+    'You must provide a secret token',
+  );
+});
+
+it.each([NaN, 0n])(
+  'ignores a token of %s that another middleware put in the body',
+  async (value) => {
+    const app = new Koa();
+    app.use(async (ctx, next) => {
+      ctx.request.body = { access_token: value };
+      await next();
+    });
+    app.use(bearerToken());
+
+    let requestToken;
+    app.use((ctx) => {
+      requestToken = ctx.request.token;
+    });
+
+    await request(app.callback()).get('/').query({ access_token: token });
+
+    expect(requestToken).toBe(token);
+  },
+);
+
+it('counts an empty token in the authorization header as a token', async () => {
+  const app = new Koa();
+  app.use(async (ctx, next) => {
+    ctx.request.header.authorization = 'Bearer ';
+    await next();
+  });
+  app.use(bearerToken());
+
+  const res = await request(app.callback())
+    .get('/')
+    .query({ access_token: token });
+
+  expect(res.status).toBe(400);
+  expect(res.text).toBe('token MUST NOT be provided in more than one place');
 });
