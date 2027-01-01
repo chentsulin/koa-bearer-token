@@ -327,3 +327,40 @@ it('throws when signed is true and the secret is empty', () => {
     'You must provide a secret token',
   );
 });
+
+it.each([NaN, 0n])(
+  'ignores a token of %s that another middleware put in the body',
+  async (value) => {
+    const app = new Koa();
+    app.use(async (ctx, next) => {
+      ctx.request.body = { access_token: value };
+      await next();
+    });
+    app.use(bearerToken());
+
+    let requestToken;
+    app.use((ctx) => {
+      requestToken = ctx.request.token;
+    });
+
+    await request(app.callback()).get('/').query({ access_token: token });
+
+    expect(requestToken).toBe(token);
+  },
+);
+
+it('counts an empty token in the authorization header as a token', async () => {
+  const app = new Koa();
+  app.use(async (ctx, next) => {
+    ctx.request.header.authorization = 'Bearer ';
+    await next();
+  });
+  app.use(bearerToken());
+
+  const res = await request(app.callback())
+    .get('/')
+    .query({ access_token: token });
+
+  expect(res.status).toBe(400);
+  expect(res.text).toBe('token MUST NOT be provided in more than one place');
+});

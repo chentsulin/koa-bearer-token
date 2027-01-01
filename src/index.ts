@@ -30,9 +30,17 @@ export type Options = {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
-type Empty = '' | 0 | false | null | undefined;
+type Empty = '' | 0 | 0n | false | null | undefined;
 
-const emptyValues: readonly unknown[] = ['', 0, false, null, undefined];
+const emptyValues: readonly unknown[] = [
+  '',
+  0,
+  0n,
+  NaN,
+  false,
+  null,
+  undefined,
+];
 
 // An empty value counts as no token at all, and not as an invalid one.
 const isEmpty = (value: unknown): value is Empty => emptyValues.includes(value);
@@ -54,9 +62,10 @@ const getCookieToken = (
     : getSignedValue(value, secret);
 };
 
-const getHeaderToken = (authorization: string | undefined, scheme: string) => {
+// An empty token after the scheme still counts as one.
+const getHeaderTokens = (authorization: string | undefined, scheme: string) => {
   const parts = authorization?.split(' ') ?? [];
-  return parts.length === 2 && parts[0] === scheme ? parts[1] : undefined;
+  return parts.length === 2 && parts[0] === scheme ? parts.slice(1) : [];
 };
 
 export function bearerToken<
@@ -75,13 +84,14 @@ export function bearerToken<
     );
   }
 
-  const getTokens = ({ body, header, query }: Koa.Request): unknown[] =>
-    [
+  const getTokens = ({ body, header, query }: Koa.Request): unknown[] => [
+    ...[
       query[queryKey],
       isRecord(body) ? body[bodyKey] : undefined,
-      getHeaderToken(header.authorization, headerKey),
       isEmpty(cookie) ? undefined : getCookieToken(header.cookie, cookie),
-    ].filter((token) => !isEmpty(token));
+    ].filter((token) => !isEmpty(token)),
+    ...getHeaderTokens(header.authorization, headerKey),
+  ];
 
   return (ctx, next) => {
     const [token, ...others] = getTokens(ctx.request);
