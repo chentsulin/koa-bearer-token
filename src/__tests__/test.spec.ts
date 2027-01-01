@@ -225,3 +225,105 @@ it.each([
   expect(res.status).toBe(400);
   expect(res.text).toBe('token MUST be a string');
 });
+
+it.each([
+  ['an empty string', ''],
+  ['zero', 0],
+  ['false', false],
+  ['null', null],
+])('ignores a token in post body that is %s', async (_, value) => {
+  const app = setup();
+
+  let requestToken;
+  app.use((ctx) => {
+    requestToken = ctx.request.token;
+  });
+
+  await request(app.callback())
+    .post('/')
+    .query({ access_token: token })
+    .send({ access_token: value });
+
+  expect(requestToken).toBe(token);
+});
+
+it.each([
+  ['query string', '/?access_token=', {}],
+  ['cookie', '/', { Cookie: 'access_token=' }],
+])('ignores an empty token in %s', async (_, url, headers) => {
+  const app = setup({ cookie: {} });
+
+  let requestToken;
+  app.use((ctx) => {
+    requestToken = ctx.request.token;
+  });
+
+  await request(app.callback())
+    .get(url)
+    .set({ ...headers, Authorization: `Bearer ${token}` });
+
+  expect(requestToken).toBe(token);
+});
+
+it.each(['Bearer', `Basic ${token}`, `Bearer ${token} more`])(
+  'ignores the authorization header "%s"',
+  async (authorization) => {
+    const app = setup();
+
+    let requestToken;
+    app.use((ctx) => {
+      requestToken = ctx.request.token;
+    });
+
+    await request(app.callback()).get('/').set('Authorization', authorization);
+
+    expect(requestToken).toBeUndefined();
+  },
+);
+
+it.each([
+  ['no key', {}],
+  ['an empty key', { key: '' }],
+])('reads the cookie "access_token" with %s', async (_, options) => {
+  const app = setup({ cookie: options });
+
+  let requestToken;
+  app.use((ctx) => {
+    requestToken = ctx.request.token;
+  });
+
+  await request(app.callback()).get('/').set('Cookie', `access_token=${token}`);
+
+  expect(requestToken).toBe(token);
+});
+
+it('does not read cookies by default', async () => {
+  const app = setup();
+
+  let requestToken;
+  app.use((ctx) => {
+    requestToken = ctx.request.token;
+  });
+
+  await request(app.callback()).get('/').set('Cookie', `access_token=${token}`);
+
+  expect(requestToken).toBeUndefined();
+});
+
+it('aborts with 400 if token is provided in both a cookie and a header', async () => {
+  const app = setup({ cookie: {} });
+
+  const res = await request(app.callback())
+    .get('/')
+    .set('Cookie', `access_token=${token}`)
+    .set('Authorization', `Bearer ${token}`);
+
+  expect(res.status).toBe(400);
+  expect(res.text).toBe('token MUST NOT be provided in more than one place');
+});
+
+it('throws when signed is true and the secret is empty', () => {
+  expect(() => bearerToken({ cookie: { signed: true, secret: '' } })).toThrow(
+    'You must provide a secret token',
+  );
+});
