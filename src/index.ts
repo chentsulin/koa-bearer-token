@@ -36,7 +36,7 @@ const emptyValues: readonly unknown[] = [
   '',
   0,
   0n,
-  NaN,
+  Number.NaN,
   false,
   null,
   undefined,
