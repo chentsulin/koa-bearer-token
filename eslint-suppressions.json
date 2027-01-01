@@ -1,0 +1,21 @@
+{
+  "src/__tests__/test.spec.ts": {
+    "@typescript-eslint/consistent-type-imports": {
+      "count": 1
+    },
+    "jest/no-identical-title": {
+      "count": 1
+    }
+  },
+  "src/index.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 2
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 10
+    },
+    "max-statements": {
+      "count": 1
+    }
+  }
+}
