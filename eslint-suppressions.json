@@ -1,7 +1,0 @@
-{
-  "src/index.ts": {
-    "max-statements": {
-      "count": 1
-    }
-  }
-}

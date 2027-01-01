@@ -30,9 +30,6 @@ export type Options = {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
-const getCookie = (serializedCookies: string, key: string) =>
-  parseCookie(serializedCookies)[key] ?? false;
-
 type Empty = '' | 0 | false | null | undefined;
 
 const emptyValues: readonly unknown[] = ['', 0, false, null, undefined];
@@ -45,6 +42,23 @@ const isEmpty = (value: unknown): value is Empty => emptyValues.includes(value);
 const getSignedValue = (value: string, secret: string | string[]) =>
   value.startsWith('s:') && cookieParser.signedCookie(value, secret);
 
+const getCookieToken = (
+  serializedCookies: string | undefined,
+  { key, secret = [], signed }: CookieOptions,
+) => {
+  const cookies = parseCookie(serializedCookies ?? '');
+  const value = cookies[isEmpty(key) ? 'access_token' : key];
+
+  return isEmpty(value) || isEmpty(signed)
+    ? value
+    : getSignedValue(value, secret);
+};
+
+const getHeaderToken = (authorization: string | undefined, scheme: string) => {
+  const parts = authorization?.split(' ') ?? [];
+  return parts.length === 2 && parts[0] === scheme ? parts[1] : undefined;
+};
+
 export function bearerToken<
   StateT = Koa.DefaultState,
   ContextT = Koa.DefaultContext,
@@ -54,8 +68,6 @@ export function bearerToken<
   const headerKey = opts.headerKey ?? 'Bearer';
   const reqKey = opts.reqKey ?? 'token';
   const { cookie } = opts;
-  const cookieKey =
-    isEmpty(cookie) || isEmpty(cookie.key) ? 'access_token' : cookie.key;
 
   if (!isEmpty(cookie) && !isEmpty(cookie.signed) && isEmpty(cookie.secret)) {
     throw new Error(
@@ -63,48 +75,20 @@ export function bearerToken<
     );
   }
 
+  const getTokens = ({ body, header, query }: Koa.Request): unknown[] =>
+    [
+      query[queryKey],
+      isRecord(body) ? body[bodyKey] : undefined,
+      getHeaderToken(header.authorization, headerKey),
+      isEmpty(cookie) ? undefined : getCookieToken(header.cookie, cookie),
+    ].filter((token) => !isEmpty(token));
+
   return (ctx, next) => {
-    const { body, header, query } = ctx.request;
-
-    let count = 0;
-    let token;
-
-    if (!isEmpty(query[queryKey])) {
-      token = query[queryKey];
-      count += 1;
-    }
-
-    if (isRecord(body) && !isEmpty(body[bodyKey])) {
-      token = body[bodyKey];
-      count += 1;
-    }
-
-    if (header.authorization) {
-      const parts = header.authorization.split(' ');
-      if (parts.length === 2 && parts[0] === headerKey) {
-        [, token] = parts;
-        count += 1;
-      }
-    }
-
-    // cookie
-    if (!isEmpty(cookie) && header.cookie) {
-      const plainCookie = getCookie(header.cookie, cookieKey); // seeks the key
-      if (!isEmpty(plainCookie)) {
-        const cookieToken = isEmpty(cookie.signed)
-          ? plainCookie
-          : getSignedValue(plainCookie, cookie.secret ?? []);
-
-        if (!isEmpty(cookieToken)) {
-          token = cookieToken;
-          count += 1;
-        }
-      }
-    }
+    const [token, ...others] = getTokens(ctx.request);
 
     // RFC6750 states the access_token MUST NOT be provided
     // in more than one place in a single request.
-    if (count > 1) {
+    if (others.length > 0) {
       ctx.throw(400, 'token_invalid', {
         message: `token MUST NOT be provided in more than one place`,
       });
