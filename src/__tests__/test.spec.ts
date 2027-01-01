@@ -3,7 +3,7 @@ import bodyParser from 'koa-bodyparser';
 import request from 'supertest';
 import cookie from 'cookie-signature';
 
-import { bearerToken, Options } from '..';
+import { bearerToken, type Options } from '..';
 
 const token = '1234567890abcdefghijk';
 const secret = 'SUPER_SECRET';
