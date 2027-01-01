@@ -1,10 +1,7 @@
 {
   "src/index.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    },
     "@typescript-eslint/strict-boolean-expressions": {
-      "count": 10
+      "count": 8
     },
     "max-statements": {
       "count": 1

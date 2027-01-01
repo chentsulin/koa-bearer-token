@@ -61,7 +61,7 @@ export function bearerToken<
     let count = 0;
     let token;
 
-    if (query && query[queryKey]) {
+    if (query[queryKey]) {
       token = query[queryKey];
       count += 1;
     }
@@ -71,27 +71,25 @@ export function bearerToken<
       count += 1;
     }
 
-    if (header) {
-      if (header.authorization) {
-        const parts = header.authorization.split(' ');
-        if (parts.length === 2 && parts[0] === headerKey) {
-          [, token] = parts;
-          count += 1;
-        }
+    if (header.authorization) {
+      const parts = header.authorization.split(' ');
+      if (parts.length === 2 && parts[0] === headerKey) {
+        [, token] = parts;
+        count += 1;
       }
+    }
 
-      // cookie
-      if (cookie && header.cookie) {
-        const plainCookie = getCookie(header.cookie, cookieKey); // seeks the key
-        if (plainCookie) {
-          const cookieToken = cookie.signed
-            ? getSignedValue(plainCookie, cookie.secret)
-            : plainCookie;
+    // cookie
+    if (cookie && header.cookie) {
+      const plainCookie = getCookie(header.cookie, cookieKey); // seeks the key
+      if (plainCookie) {
+        const cookieToken = cookie.signed
+          ? getSignedValue(plainCookie, cookie.secret)
+          : plainCookie;
 
-          if (cookieToken) {
-            token = cookieToken;
-            count += 1;
-          }
+        if (cookieToken) {
+          token = cookieToken;
+          count += 1;
         }
       }
     }
