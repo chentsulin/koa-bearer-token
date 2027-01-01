@@ -329,7 +329,7 @@ it('throws when signed is true and the secret is empty', () => {
   );
 });
 
-it.each([NaN, 0n])(
+it.each([Number.NaN, 0n])(
   'ignores a token of %s that another middleware put in the body',
   async (value) => {
     const app = new Koa();
