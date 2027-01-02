@@ -455,13 +455,12 @@
     // object. `Object.hasOwn(obj, key)` gives the right answer for both.
     "eslint/no-prototype-builtins": "error",
 
-    // Off because it rejects the pattern used here in place of enums, which `erasableSyntaxOnly`
-    // bans: a `const X = {...} as const` next to a `type X = ...` with the same name. TypeScript
-    // keeps types and values in separate namespaces, so sharing a name is legal. This rule does not
-    // know that and reports a redeclaration. Its `ignoreDeclarationMerge` option does not cover
-    // this case. You lose nothing by turning it off, because tsc already reports real
-    // redeclarations.
-    "eslint/no-redeclare": "off",
+    // When a name is declared twice in one scope, the later one replaces the earlier one without
+    // telling you. tsc reports this too, but by default not in `.js` files, so this rule is on only
+    // there. In TypeScript it would also reject the pattern used here in place of enums: a
+    // `const X = {...} as const` next to a `type X = ...` with the same name. `builtinGlobals` is
+    // off, because a variable of your own named `escape` or `name` is not a mistake.
+    "eslint/no-redeclare": ["error", { "builtinGlobals": false }],
 
     // Several spaces in a row in a regular expression are hard to count. `/a {3}b/` tells you how
     // many there are.
@@ -530,12 +529,12 @@
     // A `let` that you read but never assign is always `undefined`. You forgot the assignment.
     "eslint/no-unassigned-vars": "error",
 
-    // Off because tsc already resolves every name, and it knows all the types and globals. By
-    // default tsc does not check `.js` files, so a mistyped name there goes unnoticed, but this
-    // rule cannot be turned on for you: it needs `env` to know globals such as `process`, and
-    // `extends` does not carry `env`. To check your `.js` files, set both in your own config, or
-    // turn on `checkJs`.
-    "eslint/no-undef": "off",
+    // A name that nothing declares, such as a misspelled one, throws a `ReferenceError` when the
+    // line runs. tsc reports this too, but by default not in `.js` files, so this rule is on only
+    // there. It knows the globals of the places your code runs in, and in tests those of the test
+    // runner. Add others to `globals` in your own config: oxlint does not read a `/* global */`
+    // comment.
+    "eslint/no-undef": "error",
 
     // Off because it bans the `undefined` identifier, and strict TypeScript needs it all the time
     // for optional values. Tampering with it is covered by no-shadow-restricted-names and
@@ -2562,6 +2561,32 @@
   },
   "overrides": [
     {
+      // no-undef has to know which names exist without a declaration. Node is the default, because
+      // a script or a config is run by Node in a project for the browser too.
+      "files": ["**/*.{cjs,js,jsx,mjs}"],
+      "env": { "node": true }
+    },
+    {
+      // A web server sends the files of this folder to the browser as they are.
+      "files": ["**/public/**/*.{js,mjs}"],
+      "env": { "browser": true }
+    },
+    {
+      // Mocha has no preset of its own, so its globals are here, for tests only.
+      "files": ["**/*.{spec,test}.*", "**/__tests__/**", "**/{spec,test,tests}/**"],
+      "env": { "mocha": true }
+    },
+    {
+      // tsc already reports both in every other file, and it knows the types and globals there.
+      "files": ["**"],
+      "excludeFiles": ["**/*.{cjs,js,jsx,mjs}"],
+      "rules": {
+        "eslint/no-redeclare": "off",
+
+        "eslint/no-undef": "off"
+      }
+    },
+    {
       // A JavaScript file has no type annotations, so nearly every parameter in it is `any`. These
       // rules would report each use of one, or ask for a type such as `: unknown`, and there is no
       // type to add that would fix it. restrict-plus-operands and strict-boolean-expressions have
@@ -2594,6 +2619,11 @@
       "rules": {
         "typescript/unbound-method": "off"
       }
+    },
+    {
+      // Vitest can make these available without an import, and no-undef has to know them.
+      "files": ["**/*.{spec,test}.*", "**/__tests__/**", "**/{spec,test,tests}/**"],
+      "env": { "vitest": true }
     },
     {
       // Off because Node runs a JavaScript file in a CommonJS package as CommonJS, so `require` and

@@ -55,7 +55,7 @@
     "oxfmt": "^0.85.0",
     "oxlint": "1.100.0",
     "oxlint-tsgolint": "7.1.2000",
-    "refined-typescript": "^0.26.1",
+    "refined-typescript": "^0.27.0",
     "rimraf": "^6.1.7",
     "supertest": "^7.3.2",
     "typescript": "~6.0",

@@ -238,8 +238,8 @@ importers:
         specifier: 7.1.2000
         version: 7.1.2000
       refined-typescript:
-        specifier: ^0.26.1
-        version: 0.26.1
+        specifier: ^0.27.0
+        version: 0.27.0
       rimraf:
         specifier: ^6.1.7
         version: 6.1.7
@@ -581,8 +581,8 @@ packages:
   '@paralleldrive/cuid2@2.2.2':
     resolution: {integrity: sha512-ZOBkgDwEdoYVlSeRbYYXs0S9MejQofiVYoTbKzy/6GQa39/q5tQU2IX46+shYnUkpEl3wc+J6wRlar7r2EK2xA==}
 
-  '@refined-typescript/presets@0.26.1':
-    resolution: {integrity: sha512-K/qlVzgLy5F322zUfqafgv2+i/rqXA4gjvOeAT8pHheQk6hrgh0lJwWJhNx8q5YGEaYuxvWoNdKKElyMHvFscQ==}
+  '@refined-typescript/presets@0.27.0':
+    resolution: {integrity: sha512-6M6T5zHptu/EabB1yGwhs8JYjI82Q8bTXc1+P/8Yi3l2Kv+fsAYuXZqujK3zXYlsvqlJqJr/w4cKSOQ+FXjCug==}
     engines: {node: '>=22.12'}
 
   '@rolldown/binding-android-arm-eabi@1.6.0':
@@ -1309,8 +1309,8 @@ packages:
     resolution: {integrity: sha512-s4VSOf6yN0rvbRZGxs8Om5CWj6seneMwK3oDb4lWDH0UPhWcxwOWw5+qk24bxq87szX1ydrwylIOp2uG1ojUpA==}
     engines: {node: '>= 0.8'}
 
-  refined-typescript@0.26.1:
-    resolution: {integrity: sha512-/qBPHUCPQQZdFrw5mtxf59mg5LpBkrV4JgD2flsm29jf/XLb2gEcw7qrXGPbDamrfxFLcB2fV+9E462CkXKUEA==}
+  refined-typescript@0.27.0:
+    resolution: {integrity: sha512-pUg5sJvcBCHM4/0pqnL49NystvjoSG7PSpYyvkFyjOJ1xe8e7lLYSVz01zlgg0q3VvnDxEvuogjwNKyjp6OkaQ==}
     engines: {node: '>=22.12'}
     hasBin: true
 
@@ -1693,7 +1693,7 @@ snapshots:
     dependencies:
       '@noble/hashes': 1.8.2
 
-  '@refined-typescript/presets@0.26.1':
+  '@refined-typescript/presets@0.27.0':
     dependencies:
       jsonc-parser: 3.3.1
 
@@ -2349,10 +2349,10 @@ snapshots:
       iconv-lite: 0.4.25
       unpipe: 1.0.0
 
-  refined-typescript@0.26.1:
+  refined-typescript@0.27.0:
     dependencies:
       '@commander-js/extra-typings': 15.1.0(commander@15.1.0)
-      '@refined-typescript/presets': 0.26.1
+      '@refined-typescript/presets': 0.27.0
       commander: 15.1.0
       yaml: 2.9.1
 
